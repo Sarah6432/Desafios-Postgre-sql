@@ -1,0 +1,84 @@
+--2603 - Endereço dos Clientes--
+
+SELECT name, street
+FROM customers
+WHERE city = 'Porto Alegre';
+
+-- 2616 - Nenhuma Locação --
+SELECT id, name
+FROM customers
+WHERE id NOT IN (SELECT id_customers FROM locations)
+ORDER BY id;
+
+-- 2738 - Concurso
+SELECT 
+    c.name, 
+    TRUNC(((s.math * 2) + (s.specific * 3) + (s.project_plan * 5)) / 10, 2) AS avg
+FROM candidate c
+JOIN score s ON c.id = s.candidate_id
+ORDER BY avg DESC;
+
+-- 2609 - Produtos por Categorias
+SELECT 
+    c.name, 
+    SUM(p.amount) AS sum
+FROM categories c
+JOIN products p ON c.id = p.id_categories
+GROUP BY c.name
+ORDER BY c.name ASC;
+
+-- 2998 - The Payback
+WITH CumulativeProfits AS (
+    SELECT 
+        c.name,
+        c.investment,
+        o.month,
+        SUM(o.profit) OVER (PARTITION BY c.id ORDER BY o.month) AS accumulated_profit
+    FROM clients c
+    JOIN operations o ON c.id = o.client_id
+),
+PaybackFilter AS (
+    SELECT 
+        name,
+        investment,
+        month AS month_of_payback,
+        (accumulated_profit - investment) AS return,
+        ROW_NUMBER() OVER (PARTITION BY name ORDER BY month) as rn
+    FROM CumulativeProfits
+    WHERE accumulated_profit >= investment
+)
+SELECT 
+    name,
+    investment,
+    month_of_payback,
+    return
+FROM PaybackFilter
+WHERE rn = 1
+ORDER BY return DESC;
+-- 2989 - Departamentos e Divisões
+SELECT 
+    dep.nome AS departamento,
+    div.nome AS divisao,
+    ROUND(AVG(salario_liquido.valor), 2) AS media,
+    ROUND(MAX(salario_liquido.valor), 2) AS maior
+FROM departamento dep
+JOIN divisao div ON dep.cod_dep = div.cod_dep
+JOIN (
+    SELECT 
+        e.matr,
+        e.lotacao_div,
+        (
+            COALESCE((SELECT SUM(v.valor) 
+                      FROM vencimento v 
+                      JOIN emp_venc ev ON v.cod_venc = ev.cod_venc 
+                      WHERE ev.matr = e.matr), 0) 
+            - 
+            COALESCE((SELECT SUM(d.valor) 
+                      FROM desconto d 
+                      JOIN emp_desc ed ON d.cod_desc = ed.cod_desc 
+                      WHERE ed.matr = e.matr), 0)
+        ) AS valor
+    FROM empregado e
+) AS salario_liquido ON div.cod_divisao = salario_liquido.lotacao_div
+GROUP BY dep.nome, div.nome
+ORDER BY media DESC;
