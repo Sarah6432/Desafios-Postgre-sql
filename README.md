@@ -38,4 +38,4 @@ Durante a resolução destes exercícios, pratiquei conceitos fundamentais e ava
 3.  **Relatórios de Departamentos:** Consultas detalhadas envolvendo vencimentos, descontos e salários líquidos.
 
 ---
-*Desenvolvido por [Seu Nome]*
+*Desenvolvido por Sarah Lima*
